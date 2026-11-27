@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agents Swarm · 多智能体协作指挥台</title>
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/vendor/hljs/styles/github-dark.min.css" />
+  <link rel="stylesheet" href="/renderer/styles.css" />
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/vendor/marked/marked.umd.js"></script>
+  <script src="/vendor/hljs/highlight.min.js"></script>
+</head>
+
+<body>
+  <div class="shell">
+    <!-- Minimalist Top Chrome -->
+    <header class="engine-bar">
+      <div class="engine-left">
+        <div class="brand-wrap">
+          <div class="app-logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 10 L51 21 L51 43 L32 54 L13 43 L13 21 Z" stroke="#93C5FD" stroke-opacity="0.55"
+                stroke-width="2.2" />
+              <path d="M32 10 V54 M13 21 L51 43 M51 21 L13 43" stroke="#A78BFA" stroke-opacity="0.4"
+                stroke-width="1.6" />
+              <circle cx="32" cy="10" r="4" fill="#60A5FA" />
+              <circle cx="51" cy="21" r="4" fill="#34D399" />
+              <circle cx="51" cy="43" r="4" fill="#38BDF8" />
+              <circle cx="32" cy="54" r="4" fill="#FBBF24" />
+              <circle cx="13" cy="43" r="4" fill="#F472B6" />
+              <circle cx="13" cy="21" r="4" fill="#A78BFA" />
+              <circle cx="32" cy="32" r="7" fill="#FFFFFF" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="app-name">Agents Swarm</span>
+            <span class="app-sub">Multi-Agent Workstation</span>
+          </div>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <!-- Unified Engine Status Capsule (Dynamic N Engines) -->
+        <div class="engine-capsule">
+          <div id="enginePillsSlot" style="display:inline-flex;align-items:center;gap:4px;"></div>
+          <button class="btn btn-icon-sm" id="btnWake" title="重新检测并唤醒全部已接入引擎"></button>
+        </div>
+      </div>
+
+      <!-- Ultra-Minimalist Right Toolbar: Only Quick Theme + Settings -->
+      <div class="engine-actions">
+        <button class="btn btn-icon" id="btnQuickTheme" title="快速切换深色 / 浅色主题"></button>
+        <button class="btn" id="btnSettings" title="打开设置与扩展中心"></button>
+      </div>
+    </header>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-actions">
+          <button class="btn btn-agy" id="btnNewRoom"></button>
+          <button class="btn btn-codex" id="btnNewSeminar"></button>
+        </div>
+
+        <div class="sidebar-search-row">
+          <div class="search-wrap">
+            <span class="search-ic" id="searchIconSlot"></span>
+            <input type="text" id="searchInput" placeholder="搜索会话或消息…" />
+          </div>
+          <select class="eng-filter-sel" id="engineFilterSelect" title="按引擎筛选">
+            <option value="all">全引擎</option>
+          </select>
+        </div>
+
+        <div class="filter-tabs" id="filterTabs">
+          <button class="tab active" data-filter="all">全部</button>
+          <button class="tab" data-filter="hub_room">指挥室</button>
+          <button class="tab" data-filter="seminar">研讨会</button>
+        </div>
+
+        <div class="session-list" id="sessionList"></div>
+
+        <!-- Bottom-Left Chibi Jimi Companion (Jimi Fan-Art Theme Only) -->
+        <div class="jimi-companion" id="jimiCompanion">
+          <div class="jimi-bubble" id="jimiBubble"></div>
+          <div class="jimi-dock">
+            <button class="jimi-chibi-btn" id="jimiChibiBtn" title="点击互动">
+              <img src="/icon_assets/jimi-chibi.png" alt="Q版基米" />
+            </button>
+            <div class="jimi-stats">
+              <div class="jimi-stat-head">
+                <span id="jimiStateLabel">待命中</span>
+                <span class="jimi-affection" id="jimiAffection"></span>
+              </div>
+              <div class="jimi-meter" title="最近一轮上下文水位估算">
+                <div class="jimi-meter-fill" id="jimiMeterFill"></div>
+              </div>
+              <div class="jimi-stat-sub">
+                <span id="jimiTodayTok">今日 0 tok</span>
+                <span id="jimiCachePct">缓存 0%</span>
+              </div>
+              <div class="jimi-mini-btns">
+                <button class="jimi-mini-btn" id="btnJimiPat"></button>
+                <button class="jimi-mini-btn" id="btnJimiDetail"></button>
+                <button class="jimi-mini-btn" id="btnJimiReport"></button>
+              </div>
+            </div>
+          </div>
+          <div class="jimi-detail-pop" id="jimiDetailPop"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span id="eventCount">0 条记录</span>
+          <span style="font-family:var(--mono);font-size:10.5px;">v1.0</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="topbar">
+          <div class="topology-row">
+            <div id="roomTitleWrap"></div>
+            <div class="topology" id="topology"></div>
+            <div style="display:inline-flex;align-items:center;gap:6px;">
+              <div class="view-switch" id="viewSwitch" style="display:none;">
+                <button data-view="chat" class="active">对话流</button>
+                <button data-view="swarm" id="btnSwarmView">蜂群看板</button>
+              </div>
+              <div id="roomActionsWrap"></div>
+            </div>
+          </div>
+          <div class="live-banner" id="liveBanner" style="display:none;"></div>
+        </div>
+
+        <div class="jimi-stage" aria-hidden="true">
+          <img id="mascotStageImg" src="/icon_assets/jimi-full.webp" alt="" />
+        </div>
+
+        <section class="timeline" id="timeline"></section>
+        <footer class="composer" id="composer"></footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Multi-Tab Settings Modal -->
+  <div class="settings-modal" id="settingsModal">
+    <div class="settings-dialog">
+      <nav class="settings-nav" id="settingsNav">
+        <div class="settings-nav-title">Settings</div>
+        <button class="snav-btn active" data-pane="general" id="snavGeneral"></button>
+        <button class="snav-btn" data-pane="collab" id="snavCollab"></button>
+        <button class="snav-btn" data-pane="engines" id="snavEngines"></button>
+        <button class="snav-btn" data-pane="extensions" id="snavExtensions"></button>
+      </nav>
+      <div class="settings-content">
+        <div class="settings-head">
+          <h3 id="settingsPaneTitle">常规与外观</h3>
+          <button class="btn btn-icon-sm" id="btnSettingsClose" title="关闭设置"></button>
+        </div>
+        <div class="settings-body">
+          <!-- Pane 1: General & Appearance -->
+          <div class="settings-pane active" data-pane-body="general">
+            <div class="s-section">
+              <div class="s-section-title">主题与视觉</div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">界面明暗模式</span>
+                  <span class="s-card-desc">也可通过主界面右上角图标随时一键切换。</span>
+                </div>
+                <div class="seg-ctrl">
+                  <button class="seg-btn" data-theme-val="dark">深色</button>
+                  <button class="seg-btn" data-theme-val="light">浅色</button>
+                </div>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">界面材质与氛围</span>
+                  <span class="s-card-desc">「现代工作台」克制清爽聚焦阅读；「轻盈玻璃」强化通透毛玻璃、柔和圆角与二创光晕氛围。</span>
+                </div>
+                <div class="seg-ctrl">
+                  <button class="seg-btn" data-surface-val="workstation">现代工作台</button>
+                  <button class="seg-btn" data-surface-val="glass">轻盈玻璃</button>
+                </div>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">Gemini / 基米 视觉风格</span>
+                  <span class="s-card-desc">二创星辉（含基米形象、Q版挂件与立绘）或简洁标准 Gemini 风格。</span>
+                </div>
+                <div class="seg-ctrl">
+                  <button class="seg-btn" data-style="jimi">二创星辉</button>
+                  <button class="seg-btn" data-style="gemini">标准风格</button>
+                </div>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">GPT / 白龙 视觉风格</span>
+                  <span class="s-card-desc">白龙霜华二创主题（含白龙娘立绘、Q版白龙挂件与龙鳞微光）或标准 GPT 风格。</span>
+                </div>
+                <div class="seg-ctrl">
+                  <button class="seg-btn" data-gpt-style="bailong">白龙二创</button>
+                  <button class="seg-btn" data-gpt-style="standard">标准风格</button>
+                </div>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">DeepSeek / 大肥鱼 视觉风格</span>
+                  <span class="s-card-desc">大肥鱼深海碧澜二创主题（含大肥鱼立绘、Q版大肥鱼挂件与碧波微光）或标准 DeepSeek 风格。</span>
+                </div>
+                <div class="seg-ctrl">
+                  <button class="seg-btn" data-dsh-style="dafeiyu">大肥鱼二创</button>
+                  <button class="seg-btn" data-dsh-style="deepseek">标准风格</button>
+                </div>
+              </div>
+              <div class="s-card placeholder">
+                <div class="s-card-info">
+                  <span class="s-card-title">其他 Agent 专属主题槽位 <span class="tag-soon">留空待扩展</span></span>
+                  <span class="s-card-desc">后续可继续为 Claude / Grok 或自定义插件扩展各自独立的标准 / 二创双主题。</span>
+                </div>
+                <span class="tag-soon">预留</span>
+              </div>
+              <div class="s-card" id="setMascotCard">
+                <div class="s-card-info">
+                  <span class="s-card-title">背景立绘水印</span>
+                  <span class="s-card-desc">二创主题下（基米 / 白龙 / 大肥鱼），在对话画布右下角显示半透明全身立绘。</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="chkMascot" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="s-section">
+              <div class="s-section-title">窗口与交互</div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">窗口始终置顶</span>
+                  <span class="s-card-desc">将 Agents Swarm 悬浮固定在其他窗口上方，方便边写代码边旁观。</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="chkPin" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">消息自动滚到底部</span>
+                  <span class="s-card-desc">收到新派单或汇报时自动跟随最新消息。</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="chkAutoScroll" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 2: Collaboration & Archive -->
+          <div class="settings-pane" data-pane-body="collab">
+            <div class="s-section">
+              <div class="s-section-title">项目协作存档（communication/）</div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">查阅 Agent 间协作记录</span>
+                  <span class="s-card-desc">自动归档在各项目 <code>communication/</code> 下的 Markdown 与
+                    <code>INDEX.md</code>，供压缩上下文后回溯。</span>
+                </div>
+                <button class="btn btn-sm btn-agy" id="btnCommLog"></button>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">导出当前会话为 Markdown</span>
+                  <span class="s-card-desc">将当前选中的指挥室或旁观会话完整导出到本地 <code>.md</code> 文件。</span>
+                </div>
+                <button class="btn btn-sm" id="btnExport"></button>
+              </div>
+            </div>
+
+            <div class="s-section">
+              <div class="s-section-title"
+                style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span>角色提示词模板库（role/）</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-sm" id="btnNewRoleTpl"></button>
+                  <button class="btn btn-sm" id="btnOpenRolesDir"></button>
+                </div>
+              </div>
+              <div class="s-card-desc" id="setRolesDirPath" style="font-family:var(--mono);font-size:10.5px;">role/
+              </div>
+              <div id="setRolesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <div class="s-section">
+              <div class="s-section-title">日志维护</div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">清空实时事件流日志</span>
+                  <span class="s-card-desc">仅清空桌面端实时时间线记录，不会删除协作室配置和项目 <code>communication/</code> 存档。</span>
+                </div>
+                <button class="btn btn-sm btn-danger" id="btnClear"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 3: Engines & Swarm Nodes -->
+          <div class="settings-pane" data-pane-body="engines">
+            <div class="s-section">
+              <div class="s-section-title" style="display:flex;align-items:center;justify-content:space-between;">
+                <span>已自动检测到的本地引擎（各引擎原生管理上下文与模型）</span>
+                <button class="btn btn-sm" id="btnWakeSettings"></button>
+              </div>
+              <div id="setEnginesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <div class="s-section" id="setUninstalledSection" style="display:none;">
+              <div class="s-section-title">未在本机检测到的引擎驱动（可手动指定可执行文件路径）</div>
+              <div id="setUninstalledEnginesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <div class="s-section">
+              <div class="s-section-title">热插拔自定义引擎插件</div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">用户自定义适配器目录 <span class="tag-ready">自动扫描</span></span>
+                  <span class="s-card-desc">将任意符合规范的 <code>*.mjs</code>
+                    引擎驱动放入下方目录，点击「重新扫描引擎与模型」即可动态注册并自动拉取其可用模型，无需修改客户端代码。</span>
+                  <span class="s-engine-path" id="setUserAdaptersPath">~/.agents-swarm/adapters</span>
+                </div>
+                <button class="btn btn-sm" id="btnOpenAdaptersDir"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 4: Future Extensions Roadmap -->
+          <div class="settings-pane" data-pane-body="extensions">
+            <div class="s-section">
+              <div class="s-section-title">扩展能力预留（后续按需开启）</div>
+              <div class="s-card placeholder">
+                <div class="s-card-info">
+                  <span class="s-card-title">自定义角色皮肤与动作包 <span class="tag-soon">规划中</span></span>
+                  <span class="s-card-desc">支持为基米 / Codex / 其他 Agent 导入自定义主题配色、头像与多套 Q版动作精灵。</span>
+                </div>
+                <button class="btn btn-sm" disabled>导入皮肤</button>
+              </div>
+              <div class="s-card placeholder">
+                <div class="s-card-info">
+                  <span class="s-card-title">全局呼出快捷键与系统托盘常驻 <span class="tag-soon">规划中</span></span>
+                  <span class="s-card-desc">关闭窗口最小化到任务栏托盘，支持自定义全局快捷键（如 Alt+Space）秒呼出。</span>
+                </div>
+                <label class="switch"><input type="checkbox" disabled /><span class="slider"></span></label>
+              </div>
+              <div class="s-card placeholder">
+                <div class="s-card-info">
+                  <span class="s-card-title">长任务桌面通知与提示音 <span class="tag-soon">规划中</span></span>
+                  <span class="s-card-desc">协作者完成代码修改或汇报时弹出 Windows 原生通知气泡与轻提示音。</span>
+                </div>
+                <label class="switch"><input type="checkbox" disabled /><span class="slider"></span></label>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">Git Worktree 写隔离与 Diff 验收合并台 <span class="tag-ready">已上线</span></span>
+                  <span class="s-card-desc">可写 Worker 自动运行在独立 Git Worktree 分支，支持自动验收门禁（Verification Gate）、可视化 Unified
+                    Diff 审查、一键合并回主工作区或一键丢弃回滚。</span>
+                </div>
+                <span class="tag-ready">已启用</span>
+              </div>
+              <div class="s-card">
+                <div class="s-card-info">
+                  <span class="s-card-title">角色提示词模板库与 AI 生成 <span class="tag-ready">已上线</span></span>
+                  <span class="s-card-desc">支持内置预设、由主控或指定引擎生成、在线编辑并常驻保存至 <code>role/</code>
+                    目录，可在「协作与存档」或建房/研讨会弹窗直接管理。</span>
+                </div>
+                <button class="btn btn-sm btn-agy" id="btnJumpRolesPane">管理模板</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Creator & Roster Organization Modal -->
+  <div class="settings-modal" id="roomCreatorModal">
+    <div class="rc-dialog">
+      <div class="settings-head">
+        <h3 id="rcModalTitle">新建协作室 · 组织架构配置</h3>
+        <button class="btn btn-icon-sm" id="btnRcClose" title="关闭"></button>
+      </div>
+      <div class="rc-body" id="rcBody"></div>
+      <div class="rc-foot">
+        <span class="rc-foot-hint">严格阵容约束：主控仅可向已勾选部门派单，无法越权或突破人数上限。</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-ghost" id="btnRcCancel">取消</button>
+          <button class="btn btn-sm btn-primary-agy" id="btnRcSave">创建协作室</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seminar Creator Modal -->
+  <div class="settings-modal" id="seminarCreatorModal">
+    <div class="rc-dialog" style="width:min(760px, 95vw);">
+      <div class="settings-head">
+        <h3>新建研讨会 · 圆桌讨论 / 红蓝盲辩</h3>
+        <button class="btn btn-icon-sm" id="btnSemClose" title="关闭"></button>
+      </div>
+      <div class="rc-body" id="semModalBody"></div>
+      <div class="rc-foot">
+        <span class="rc-foot-hint">增量 Delta 广播：每位参会成员保留独立原生上下文与 Prompt Cache；你既是主持人也是参与者。</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-ghost" id="btnSemCancel">取消</button>
+          <button class="btn btn-sm btn-primary-dsh" id="btnSemSave">创建研讨会</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Git Worktree Diff Review, Verification Gate & Merge Modal -->
+  <div class="comm-modal" id="diffModal">
+    <div class="comm-panel">
+      <div class="comm-head">
+        <div class="comm-head-left">
+          <strong style="font-size:13.5px;display:inline-flex;align-items:center;gap:7px;" id="diffModalTitle"></strong>
+          <span class="comm-path" id="diffBranchLabel"></span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm" id="btnDiffRefresh"></button>
+          <button class="btn btn-sm" id="btnDiffCopy"></button>
+          <button class="btn btn-sm btn-ghost" id="btnDiffClose"></button>
+        </div>
+      </div>
+      <div class="diff-gate-bar" id="diffGateBar"></div>
+      <div class="comm-body">
+        <div class="comm-files" id="diffFileList"></div>
+        <div class="comm-viewer">
+          <div class="comm-viewer-bar">
+            <span id="diffActiveFile">Unified Diff</span>
+          </div>
+          <div class="diff-viewer-content" id="diffViewerContent"></div>
+        </div>
+      </div>
+      <div class="rc-foot">
+        <span class="rc-foot-hint" id="diffFootHint"></span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-danger" id="btnDiffDiscard"></button>
+          <button class="btn btn-sm btn-primary-codex" id="btnDiffMerge"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project communication/ Viewer Modal -->
+  <div class="comm-modal" id="commModal">
+    <div class="comm-panel">
+      <div class="comm-head">
+        <div class="comm-head-left">
+          <strong style="font-size:13.5px;display:inline-flex;align-items:center;gap:7px;" id="commModalTitle"></strong>
+          <span class="comm-path" id="commDirLabel"></span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm" id="btnCommPickDir"></button>
+          <button class="btn btn-sm" id="btnCommRefresh"></button>
+          <button class="btn btn-sm" id="btnCommOpenFolder"></button>
+          <button class="btn btn-sm btn-ghost" id="btnCommClose"></button>
+        </div>
+      </div>
+      <div class="comm-body">
+        <div class="comm-files" id="commFileList"></div>
+        <div class="comm-viewer">
+          <div class="comm-viewer-bar">
+            <span id="commActiveFile">选择左侧记录文件查阅</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" id="btnCommToggleRaw">源码视图</button>
+              <button class="btn btn-sm" id="btnCommCopy"></button>
+            </div>
+          </div>
+          <div class="comm-viewer-content md" id="commViewerContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/renderer/app.js"></script>
+</body>
+
+</html>

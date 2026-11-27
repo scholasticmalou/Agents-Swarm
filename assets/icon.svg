@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="220" height="220" rx="54" fill="url(#bg)"/>
+  <!-- Swarm network links -->
+  <g stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="10" stroke-linecap="round">
+    <line x1="128" y1="68" x2="72" y2="154"/>
+    <line x1="128" y1="68" x2="184" y2="154"/>
+    <line x1="72" y1="154" x2="184" y2="154"/>
+    <line x1="128" y1="128" x2="128" y2="68"/>
+    <line x1="128" y1="128" x2="72" y2="154"/>
+    <line x1="128" y1="128" x2="184" y2="154"/>
+  </g>
+  <!-- Swarm nodes -->
+  <circle cx="128" cy="68" r="20" fill="#FFFFFF"/>
+  <circle cx="72" cy="154" r="18" fill="#BFDBFE"/>
+  <circle cx="184" cy="154" r="18" fill="#A7F3D0"/>
+  <circle cx="128" cy="128" r="16" fill="#FFFFFF"/>
+</svg>

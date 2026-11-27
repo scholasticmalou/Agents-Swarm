@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="dragonIce" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="40%" stop-color="#CBD5FF"/>
+      <stop offset="75%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <radialGradient id="iceHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#A7F3D0" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="24" fill="url(#iceHalo)"/>
+  <polygon points="32,4 44,24 58,32 44,40 32,60 20,40 6,32 20,24" fill="url(#dragonIce)" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.9"/>
+  <polygon points="32,16 39,32 32,48 25,32" fill="#FFFFFF" fill-opacity="0.65"/>
+</svg>
